@@ -19,12 +19,13 @@ class Settings(BaseSettings):
     # JWT
     SECRET_KEY: str = "your-secret-key-change-in-production"
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     
     # Microservice URLs
-    CRYPTOCURRENCY_SERVICE_URL: str = "http://cryptocurrency-service:3005"
+    CRYPTOCURRENCY_SERVICE_URL: str = "http://crypto-service:3005"
+    TRANSACTION_SERVICE_URL: str = "http://transaction-service:3003"
     PORTFOLIO_SERVICE_URL: str = "http://portfolio-service:3002"
-    AGENT_ORCHESTRATOR_URL: str = "http://agent-orchestrator:3003"
+    AGENT_ORCHESTRATOR_URL: str = "http://agent-service:3004"
     
     # Rate Limiting
     RATE_LIMIT_PER_MINUTE: int = 60

@@ -1,12 +1,11 @@
-from fastapi import FastAPI, HTTPException, Depends, Request, status
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 import uvicorn
-import os
+import logging
 from datetime import datetime
 from contextlib import asynccontextmanager
 
@@ -16,22 +15,98 @@ from app.routers import auth, proxy
 from app.middleware.error_handler import setup_error_handlers
 from app.metrics import MetricsMiddleware, metrics_endpoint
 
+# Configure logging
+logging.basicConfig(
+    level=logging.DEBUG if settings.DEBUG else logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+)
+logger = logging.getLogger(__name__)
+
 # Rate limiter
 limiter = Limiter(key_func=get_remote_address)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
     await init_db()
     yield
-    # Shutdown
-    pass
+
+_DESCRIPTION = """
+## Portfolio Tracker API Gateway
+
+Central entry point for all Portfolio Tracker microservices.
+
+### Authentication
+All `/api/*` routes (except `/api/auth/*`) require a **Bearer JWT token**.
+
+Obtain a token via `POST /api/auth/login`, then pass it as:
+```
+Authorization: Bearer <token>
+```
+
+### Downstream Services
+The gateway proxies requests to three internal services:
+
+| Prefix | Service | Default port |
+|--------|---------|-------------|
+| `/api/cryptocurrency/` | Cryptocurrency price data | 3005 |
+| `/api/portfolio/` | Portfolio holdings & exchanges | 3002 |
+| `/api/agent/` | AI agent orchestrator | 3003 |
+
+### Rate Limiting
+All endpoints are limited to **60 requests / minute** per IP address.
+
+### Error Envelope
+All errors follow a consistent shape:
+```json
+{
+  "error": "Human-readable message",
+  "status": 404,
+  "path": "/api/...",
+  "timestamp": 1715000000.0
+}
+```
+"""
 
 app = FastAPI(
     title="Portfolio Tracker API Gateway",
-    description="API Gateway for Portfolio Tracker microservices",
+    description=_DESCRIPTION,
     version="2.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
+    contact={
+        "name": "Portfolio Tracker",
+        "email": "eldie1984@gmail.com",
+    },
+    license_info={"name": "MIT"},
+    openapi_tags=[
+        {
+            "name": "Health",
+            "description": "Liveness and readiness probes.",
+        },
+        {
+            "name": "Authentication",
+            "description": (
+                "Register, login, and validate JWT tokens. "
+                "**Note:** registration and login are currently demo stubs — "
+                "they accept any credentials and return mock user data."
+            ),
+        },
+        {
+            "name": "Proxy — Cryptocurrency",
+            "description": "Proxy endpoints that forward requests to the **cryptocurrency-service** (port 3005).",
+        },
+        {
+            "name": "Proxy — Portfolio",
+            "description": "Proxy endpoints that forward requests to the **portfolio-service** (port 3002).",
+        },
+        {
+            "name": "Proxy — Agent",
+            "description": "Proxy endpoints that forward requests to the **agent-orchestrator** (port 3003).",
+        },
+        {
+            "name": "Metrics",
+            "description": "Prometheus-compatible metrics scrape endpoint.",
+        },
+    ],
 )
 
 # Rate limiting
@@ -60,30 +135,68 @@ setup_error_handlers(app)
 app.add_middleware(MetricsMiddleware)
 
 # Health check
-@app.get("/health", tags=["Health"])
+@app.get(
+    "/health",
+    tags=["Health"],
+    summary="Health check",
+    response_description="Service liveness status",
+    responses={
+        200: {
+            "description": "Service is healthy",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "status": "ok",
+                        "service": "api-gateway",
+                        "timestamp": "2024-01-01T00:00:00",
+                        "version": "2.0.0",
+                    }
+                }
+            },
+        }
+    },
+)
 @limiter.limit("60/minute")
 async def health_check(request: Request):
+    """Returns liveness status, service name, UTC timestamp, and version."""
     return {
         "status": "ok",
         "service": "api-gateway",
         "timestamp": datetime.utcnow().isoformat(),
-        "version": "2.0.0"
+        "version": "2.0.0",
     }
 
-@app.get("/metrics", tags=["Metrics"])
+@app.get(
+    "/metrics",
+    tags=["Metrics"],
+    summary="Prometheus metrics",
+    response_description="Prometheus text-format metrics",
+    responses={
+        200: {
+            "description": "Prometheus metrics in text exposition format",
+            "content": {"text/plain": {}},
+        }
+    },
+)
 async def metrics():
-    """Prometheus metrics endpoint"""
+    """Scrape endpoint for Prometheus. Returns counters, histograms, and gauges for HTTP traffic, proxy calls, auth events, and DB connections."""
     return await metrics_endpoint()
 
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
-app.include_router(proxy.router, prefix="/api", tags=["Proxy"])
+app.include_router(
+    proxy.router,
+    prefix="/api",
+    # Tags are declared per-route in proxy.py for finer grouping
+)
 
 if __name__ == "__main__":
+    log_level = "debug" if settings.DEBUG else "info"
+    logger.info(f"Starting API Gateway on port {settings.PORT} with log level: {log_level}")
     uvicorn.run(
         "main:app",
         host="0.0.0.0",
         port=settings.PORT,
         reload=settings.DEBUG,
-        log_level="info"
+        log_level=log_level
     )
