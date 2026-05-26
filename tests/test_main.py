@@ -1,6 +1,7 @@
+from unittest.mock import patch
+
 import pytest
 from fastapi.testclient import TestClient
-from unittest.mock import patch
 
 
 @pytest.mark.unit
@@ -8,7 +9,7 @@ def test_health_check(client):
     """Test health check endpoint."""
     response = client.get("/health")
     assert response.status_code == 200
-    
+
     data = response.json()
     assert data["status"] == "ok"
     assert data["service"] == "api-gateway"
@@ -33,11 +34,12 @@ def test_cors_headers(client):
 
 
 @pytest.mark.unit
-@patch('app.main.init_db')
+@patch("app.main.init_db")
 def test_lifespan_startup(mock_init_db):
     """Test app lifespan startup."""
     from app.main import app
-    with TestClient(app) as client:
+
+    with TestClient(app) as _:
         mock_init_db.assert_called_once()
 
 

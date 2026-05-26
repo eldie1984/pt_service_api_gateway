@@ -1,34 +1,46 @@
+import logging
+from contextlib import asynccontextmanager
+from datetime import datetime
+
+import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.redis import RedisBackend
+from redis import asyncio as aioredis
 from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
-import uvicorn
-import logging
-from datetime import datetime
-from contextlib import asynccontextmanager
+from slowapi.util import get_remote_address
 
 from app.config import settings
 from app.database import init_db
-from app.routers import auth, proxy
-from app.middleware.error_handler import setup_error_handlers
 from app.metrics import MetricsMiddleware, metrics_endpoint
+from app.middleware.error_handler import setup_error_handlers
+from app.routers import auth, proxy
 
 # Configure logging
 logging.basicConfig(
     level=logging.DEBUG if settings.DEBUG else logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
 logger = logging.getLogger(__name__)
 
 # Rate limiter
 limiter = Limiter(key_func=get_remote_address)
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    redis = aioredis.from_url(
+        settings.REDIS_URL, encoding="utf8", decode_responses=True
+    )
+
+    # Initialize the global cache layer
+    FastAPICache.init(RedisBackend(redis), prefix="fastapi-cache")
     yield
+
 
 _DESCRIPTION = """
 ## Portfolio Tracker API Gateway
@@ -92,15 +104,19 @@ app = FastAPI(
         },
         {
             "name": "Proxy — Cryptocurrency",
-            "description": "Proxy endpoints that forward requests to the **cryptocurrency-service** (port 3005).",
+            "description": "Forward requests to **cryptocurrency-service** (port 3005).",
         },
         {
             "name": "Proxy — Portfolio",
-            "description": "Proxy endpoints that forward requests to the **portfolio-service** (port 3002).",
+            "description": "Forward requests to **portfolio-service** (port 3002).",
+        },
+        {
+            "name": "Proxy — Transaction",
+            "description": "Forward requests to **transaction-service** (port 3004).",
         },
         {
             "name": "Proxy — Agent",
-            "description": "Proxy endpoints that forward requests to the **agent-orchestrator** (port 3003).",
+            "description": "Forward requests to **agent-orchestrator** (port 3003).",
         },
         {
             "name": "Metrics",
@@ -115,8 +131,8 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # Security middleware
 app.add_middleware(
-    TrustedHostMiddleware, 
-    allowed_hosts=["*"]  # Configure based on your environment
+    TrustedHostMiddleware,
+    allowed_hosts=["*"],  # Configure based on your environment
 )
 
 # CORS middleware
@@ -133,6 +149,7 @@ setup_error_handlers(app)
 
 # Add metrics middleware
 app.add_middleware(MetricsMiddleware)
+
 
 # Health check
 @app.get(
@@ -166,6 +183,7 @@ async def health_check(request: Request):
         "version": "2.0.0",
     }
 
+
 @app.get(
     "/metrics",
     tags=["Metrics"],
@@ -182,6 +200,7 @@ async def metrics():
     """Scrape endpoint for Prometheus. Returns counters, histograms, and gauges for HTTP traffic, proxy calls, auth events, and DB connections."""
     return await metrics_endpoint()
 
+
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(
@@ -192,11 +211,13 @@ app.include_router(
 
 if __name__ == "__main__":
     log_level = "debug" if settings.DEBUG else "info"
-    logger.info(f"Starting API Gateway on port {settings.PORT} with log level: {log_level}")
+    logger.info(
+        f"Starting API Gateway on port {settings.PORT} with log level: {log_level}"
+    )
     uvicorn.run(
         "main:app",
         host="0.0.0.0",
         port=settings.PORT,
         reload=settings.DEBUG,
-        log_level=log_level
+        log_level=log_level,
     )
