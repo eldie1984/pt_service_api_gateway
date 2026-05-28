@@ -53,7 +53,7 @@ async def test_get_crypto_prices(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/cryptocurrency/prices")
+            response = client.get("/api/cryptocurrency/prices")
             assert response.status_code == status_code
 
 
@@ -71,7 +71,7 @@ async def test_proxy_cryptocurrency_get(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/cryptocurrency/test-path")
+            response = client.get("/api/cryptocurrency/test-path")
             assert response.status_code == status_code
 
 
@@ -89,7 +89,9 @@ async def test_proxy_cryptocurrency_post(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.post("/cryptocurrency/test-path", json={"test": "data"})
+            response = client.post(
+                "/api/cryptocurrency/test-path", json={"test": "data"}
+            )
             assert response.status_code == status_code
 
 
@@ -110,7 +112,7 @@ async def test_get_brokers(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/brokers")
+            response = client.get("/api/brokers")
             assert response.status_code == status_code
 
 
@@ -126,7 +128,7 @@ async def test_get_exchanges(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/exchanges")
+            response = client.get("/api/exchanges")
             assert response.status_code == status_code
 
 
@@ -142,7 +144,7 @@ async def test_get_instruments(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/instruments")
+            response = client.get("/api/instruments")
             assert response.status_code == status_code
 
 
@@ -158,7 +160,7 @@ async def test_get_instrument_by_symbol(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/instruments/symbol/AAPL")
+            response = client.get("/api/instruments/symbol/AAPL")
             assert response.status_code == status_code
 
 
@@ -174,7 +176,7 @@ async def test_get_instruments_tickerbar(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/instruments/tickerbar")
+            response = client.get("/api/instruments/tickerbar")
             assert response.status_code == status_code
 
 
@@ -190,7 +192,7 @@ async def test_get_instruments_watchlist(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/instruments/watchlist")
+            response = client.get("/api/instruments/watchlist")
             assert response.status_code == status_code
 
 
@@ -206,7 +208,7 @@ async def test_get_instrument_by_id(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/instruments/inst-123")
+            response = client.get("/api/instruments/inst-123")
             assert response.status_code == status_code
 
 
@@ -222,7 +224,7 @@ async def test_get_portfolios(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/portfolio/list")
+            response = client.get("/api/portfolio/list")
             assert response.status_code == status_code
 
 
@@ -239,7 +241,7 @@ async def test_get_portfolio_transaction_log(status_code, mock_current_user):
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
             # Note: This endpoint has path parameter handling that may need adjustment
-            response = client.get("/portfolio/stats/portfolio-123/transaction_log")
+            response = client.get("/api/portfolio/stats/portfolio-123/transaction_log")
             assert response.status_code == status_code
 
 
@@ -255,7 +257,7 @@ async def test_get_portfolio_stats(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/portfolios/stats")
+            response = client.get("/api/portfolios/stats")
             assert response.status_code == status_code
 
 
@@ -273,7 +275,7 @@ async def test_proxy_portfolio_get(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/portfolio/test-path")
+            response = client.get("/api/portfolio/test-path")
             assert response.status_code == status_code
 
 
@@ -296,7 +298,7 @@ async def test_create_broker(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.post("/brokers", json={"name": "Broker1"})
+            response = client.post("/api/brokers", json={"name": "Broker1"})
             assert response.status_code == status_code
 
 
@@ -314,7 +316,7 @@ async def test_create_exchange(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.post("/exchanges", json={"name": "NYSE"})
+            response = client.post("/api/exchanges", json={"name": "NYSE"})
             assert response.status_code == status_code
 
 
@@ -333,7 +335,7 @@ async def test_create_instrument(status_code, mock_current_user):
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
             response = client.post(
-                "/instruments", json={"symbol": "AAPL", "name": "Apple Inc."}
+                "/api/instruments", json={"symbol": "AAPL", "name": "Apple Inc."}
             )
             assert response.status_code == status_code
 
@@ -352,7 +354,7 @@ async def test_create_portfolio(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.post("/portfolio/new", json={"name": "Portfolio1"})
+            response = client.post("/api/portfolio/new", json={"name": "Portfolio1"})
             assert response.status_code == status_code
 
 
@@ -370,7 +372,7 @@ async def test_proxy_portfolio_post(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.post("/portfolios/test-path", json={"test": "data"})
+            response = client.post("/api/portfolios/test-path", json={"test": "data"})
             assert response.status_code == status_code
 
 
@@ -393,7 +395,7 @@ async def test_proxy_portfolio_put(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.put("/portfolios/test-path", json={"update": "data"})
+            response = client.put("/api/portfolios/test-path", json={"update": "data"})
             assert response.status_code == status_code
 
 
@@ -416,7 +418,7 @@ async def test_proxy_portfolio_delete(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.delete("/portfolios/test-path")
+            response = client.delete("/api/portfolios/test-path")
             assert response.status_code == status_code
 
 
@@ -437,7 +439,7 @@ async def test_get_instrument_quotes(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/quotes/inst-123")
+            response = client.get("/api/quotes/inst-123")
             assert response.status_code == status_code
 
 
@@ -453,7 +455,7 @@ async def test_get_instrument_history(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/quotes/inst-123/history")
+            response = client.get("/api/quotes/inst-123/history")
             assert response.status_code == status_code
 
 
@@ -469,7 +471,7 @@ async def test_get_orderbook_instrument(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/transactions/orderbook/inst-123")
+            response = client.get("/api/transactions/orderbook/inst-123")
             assert response.status_code == status_code
 
 
@@ -485,7 +487,7 @@ async def test_get_portfolio_transactions(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/transactions/portfolio/port-123")
+            response = client.get("/api/transactions/portfolio/port-123")
             assert response.status_code == status_code
 
 
@@ -509,7 +511,7 @@ async def test_create_transaction(status_code, mock_current_user):
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
             response = client.post(
-                "/transactions",
+                "/api/transactions",
                 json={"instrument_id": "inst-123", "quantity": 10},
             )
             assert response.status_code == status_code
@@ -527,7 +529,7 @@ async def test_create_transactions_bulk(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.post("/transactions/bulk", json={"transactions": []})
+            response = client.post("/api/transactions/bulk", json={"transactions": []})
             assert response.status_code == status_code
 
 
@@ -548,7 +550,7 @@ async def test_proxy_agent_signals_get(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/agents/test-agent/signals")
+            response = client.get("/api/agents/test-agent/signals")
             assert response.status_code == status_code
 
 
@@ -564,7 +566,7 @@ async def test_proxy_agent_get(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.get("/agent/test-path")
+            response = client.get("/api/agent/test-path")
             assert response.status_code == status_code
 
 
@@ -585,5 +587,5 @@ async def test_proxy_agent_analyze(status_code, mock_current_user):
 
         client = TestClient(app)
         with patch("app.routers.auth.get_current_user", return_value=mock_current_user):
-            response = client.post("/agent/analyze", json={"data": "analyze_this"})
+            response = client.post("/api/agent/analyze", json={"data": "analyze_this"})
             assert response.status_code == status_code

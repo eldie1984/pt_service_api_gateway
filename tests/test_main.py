@@ -27,17 +27,16 @@ def test_metrics_endpoint(client):
 @pytest.mark.unit
 def test_cors_headers(client):
     """Test CORS headers are present."""
-    response = client.options("/health")
+    response = client.options("/health", headers={"Origin": "http://localhost:3000"})
     assert response.status_code == 200
-    # CORS headers should be present
     assert "access-control-allow-origin" in response.headers
 
 
 @pytest.mark.unit
-@patch("app.main.init_db")
+@patch("main.init_db")
 def test_lifespan_startup(mock_init_db):
     """Test app lifespan startup."""
-    from app.main import app
+    from main import app
 
     with TestClient(app) as _:
         mock_init_db.assert_called_once()

@@ -184,6 +184,12 @@ async def health_check(request: Request):
     }
 
 
+@app.options("/health", include_in_schema=False)
+async def health_options():
+    """CORS preflight for health endpoint."""
+    return {}
+
+
 @app.get(
     "/metrics",
     tags=["Metrics"],

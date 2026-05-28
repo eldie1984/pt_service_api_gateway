@@ -153,8 +153,8 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
         expire = datetime.utcnow() + timedelta(minutes=15)
     to_encode.update({"exp": expire})
 
-    # UPDATED: Pass the jwt_key object here
-    encoded_jwt = jwt.encode(to_encode, jwt_key, algorithm=settings.ALGORITHM)
+    # UPDATED: Pass the jwt_key object and algorithms as a list for joserfc
+    encoded_jwt = jwt.encode(to_encode, jwt_key, algorithms=[settings.ALGORITHM])
     return encoded_jwt
 
 
